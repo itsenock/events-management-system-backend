@@ -66,6 +66,7 @@ $db =  [
         ],
 
         'pgsql' => [
+            'schema' => env('DB_SCHEMA', 'public'),
             'driver' => 'pgsql',
             'url' => env('DATABASE_URL'),
             'host' => $url['host'] ?? env('DB_HOST', '127.0.0.1'),
