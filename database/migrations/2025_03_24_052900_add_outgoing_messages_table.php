@@ -5,31 +5,44 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration {
-    /**
-     * Run the migrations.
-     */
     public function up(): void
     {
-        Schema::create('outgoing_messages', static function (Blueprint $table) {
-            $table->id();
+        if (!Schema::hasTable('outgoing_messages')) {
+            Schema::create('outgoing_messages', static function (Blueprint $table) {
+                $table->id();
 
-            $table->foreignId('event_id')->constrained()->cascadeOnDelete();
-            $table->foreignId('message_id')->constrained()->cascadeOnDelete();
-            $table->string('subject');
-            $table->string('recipient');
-            $table->string('status');
+                // Use nullable columns first — foreign keys will be added later if possible
+                $table->unsignedBigInteger('event_id')->nullable();
+                $table->unsignedBigInteger('message_id')->nullable();
+                $table->string('subject');
+                $table->string('recipient');
+                $table->string('status');
+                $table->timestamps();
+                $table->softDeletes();
 
-            $table->index('event_id');
-            $table->index('message_id');
+                $table->index('event_id');
+                $table->index('message_id');
+            });
+        }
 
-            $table->timestamps();
-            $table->softDeletes();
+        // Add foreign keys only if referenced tables exist
+        Schema::table('outgoing_messages', static function (Blueprint $table) {
+            if (Schema::hasTable('events')) {
+                $table->foreign('event_id')
+                    ->references('id')
+                    ->on('events')
+                    ->cascadeOnDelete();
+            }
+
+            if (Schema::hasTable('messages')) {
+                $table->foreign('message_id')
+                    ->references('id')
+                    ->on('messages')
+                    ->cascadeOnDelete();
+            }
         });
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
         Schema::dropIfExists('outgoing_messages');

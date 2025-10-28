@@ -6,23 +6,24 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     */
     public function up(): void
     {
-        Schema::table('event_settings', function (Blueprint $table) {
-            $table->jsonb('ticket_design_settings')->nullable();
-        });
+        // ✅ Only add the column if the table and column don't already exist
+        if (Schema::hasTable('event_settings') && !Schema::hasColumn('event_settings', 'ticket_design_settings')) {
+            Schema::table('event_settings', function (Blueprint $table) {
+                // Use jsonb if using PostgreSQL (Laravel automatically maps this)
+                $table->jsonb('ticket_design_settings')->nullable();
+            });
+        }
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
-        Schema::table('event_settings', function (Blueprint $table) {
-            $table->dropColumn('ticket_design_settings');
-        });
+        // ✅ Drop the column only if it exists
+        if (Schema::hasTable('event_settings') && Schema::hasColumn('event_settings', 'ticket_design_settings')) {
+            Schema::table('event_settings', function (Blueprint $table) {
+                $table->dropColumn('ticket_design_settings');
+            });
+        }
     }
 };

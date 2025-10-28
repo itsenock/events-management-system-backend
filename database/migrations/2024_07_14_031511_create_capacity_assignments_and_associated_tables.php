@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration {
     public function up(): void
     {
+        // Create main capacity assignments table
         Schema::create('capacity_assignments', function (Blueprint $table) {
             $table->id();
             $table->foreignId('event_id')->constrained('events')->onDelete('cascade');
@@ -25,6 +26,7 @@ return new class extends Migration {
             $table->index('status');
         });
 
+        // Create link table between tickets and capacity assignments
         Schema::create('ticket_capacity_assignments', function (Blueprint $table) {
             $table->id();
             $table->foreignId('ticket_id')->constrained('tickets')->onDelete('cascade');
@@ -34,20 +36,25 @@ return new class extends Migration {
 
             $table->index('ticket_id');
             $table->index('capacity_assignment_id');
-
             $table->unique(['ticket_id', 'capacity_assignment_id']);
         });
 
-        Schema::table('ticket_prices', function (Blueprint $table) {
-            $table->integer('quantity_available')->default(null)->nullable();
-        });
+        // ✅ Update the correct table (tickets), not the deleted ticket_prices
+        if (Schema::hasTable('tickets') && !Schema::hasColumn('tickets', 'quantity_available')) {
+            Schema::table('tickets', function (Blueprint $table) {
+                $table->integer('quantity_available')->nullable()->default(null)->after('max_per_person');
+            });
+        }
     }
 
     public function down(): void
     {
-        Schema::table('ticket_prices', function (Blueprint $table) {
-            $table->dropColumn('quantity_available');
-        });
+        // Remove the column safely if it exists
+        if (Schema::hasTable('tickets') && Schema::hasColumn('tickets', 'quantity_available')) {
+            Schema::table('tickets', function (Blueprint $table) {
+                $table->dropColumn('quantity_available');
+            });
+        }
 
         Schema::dropIfExists('ticket_capacity_assignments');
         Schema::dropIfExists('capacity_assignments');

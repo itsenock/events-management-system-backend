@@ -7,16 +7,23 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration {
     public function up(): void
     {
-        Schema::table('stripe_payments', static function (Blueprint $table) {
-            $table->bigInteger('application_fee')
-                ->default(0);
-        });
+        // Only add the column if the table exists
+        if (Schema::hasTable('stripe_payments')) {
+            if (!Schema::hasColumn('stripe_payments', 'application_fee')) {
+                Schema::table('stripe_payments', static function (Blueprint $table) {
+                    $table->bigInteger('application_fee')->default(0);
+                });
+            }
+        }
     }
 
     public function down(): void
     {
-        Schema::table('stripe_payments', static function (Blueprint $table) {
-            $table->dropColumn('application_fee');
-        });
+        // Only drop the column if both the table and column exist
+        if (Schema::hasTable('stripe_payments') && Schema::hasColumn('stripe_payments', 'application_fee')) {
+            Schema::table('stripe_payments', static function (Blueprint $table) {
+                $table->dropColumn('application_fee');
+            });
+        }
     }
 };
